@@ -1,3 +1,4 @@
+import { parseSshKeys } from './ssh-keys.server';
 import { data } from 'react-router';
 import { db } from '../services/db';
 import { upsertUserOrgMembership } from '../services/db';
@@ -54,7 +55,7 @@ export async function updateOrganizationPerson(
   if (!firstName || !lastName || !email) throw data('First name, last name, and institutional email are required.', { status: 400 });
 
   const selectedGroups = [...new Set(fields.groups)];
-  const sshPublicKeys = fields.sshKeys.split('\n').map((key) => key.trim()).filter(Boolean);
+  const sshPublicKeys = parseSshKeys(fields.sshKeys);
   const [{ rows: currentRows }, { rows: orgGroupRows }] = await Promise.all([
     db.query<{ ldap_groups: string[] }>(
       `SELECT u.ldap_groups FROM users u JOIN user_orgs uo ON uo.username = u.username AND uo.org_id = $2

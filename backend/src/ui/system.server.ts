@@ -1,3 +1,4 @@
+import { parseSshKeys } from './ssh-keys.server';
 import { sortPeople } from './people-sort';
 import { getPersonStatuses, type PersonStatus } from './person-status.server';
 import bcrypt from 'bcryptjs';
@@ -157,7 +158,7 @@ function cleanProvisionFields(fields: Record<string, string | string[]>): { user
   const expiryDate = String(fields.expiryDate ?? '').trim();
   if (!firstName || !lastName || !email || !role || !expiryDate) throw data('First name, last name, email, role, and expiry date are required.', { status: 400 });
   const groups = [fields.ldapGroups ?? []].flat().map(String).filter(Boolean);
-  const sshPublicKeys = String(fields.sshKeys ?? '').split('\n').map((key) => key.trim()).filter(Boolean);
+  const sshPublicKeys = parseSshKeys(String(fields.sshKeys ?? ''));
   return {
     user: { username: ldap.generateUsername(firstName, lastName, email), firstName, lastName, email, role, expiryDate, ldapGroups: [...new Set(groups)], sshPublicKeys, githubTeams: [], serverGroups: [] },
     secondaryEmail: String(fields.secondaryEmail ?? '').trim().toLowerCase() || null,
@@ -201,7 +202,7 @@ export async function updateSystemUser(actor: string, username: string, fields: 
   const current = await getSystemUserEdit(username); if (!current) throw data('Directory user not found.', { status: 404 });
   const firstName = String(fields.firstName ?? '').trim(); const lastName = String(fields.lastName ?? '').trim(); const email = String(fields.email ?? '').trim().toLowerCase();
   if (!firstName || !lastName || !email) throw data('First name, last name, and email are required.', { status: 400 });
-  const groups = [...new Set([fields.groups ?? []].flat().map(String).filter(Boolean))]; const sshKeys = String(fields.sshKeys ?? '').split('\n').map((key) => key.trim()).filter(Boolean);
+  const groups = [...new Set([fields.groups ?? []].flat().map(String).filter(Boolean))]; const sshKeys = parseSshKeys(String(fields.sshKeys ?? ''));
   const [profile, groupResult, expiry, ssh] = await Promise.all([ldap.updateUserProfile(username, { firstName, lastName, email }), ldap.updateUserGroups(username, groups), ldap.updateUserExpiry(username, String(fields.expiryDate ?? '') || null), ldap.setSshKeys(username, sshKeys)]);
   const ldapError = [profile, groupResult, expiry, ssh].find((result) => result.status === 'failed')?.message;
   if (ldapError) throw data(ldapError, { status: 400 });

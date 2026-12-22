@@ -1,3 +1,4 @@
+import { sshKeyError, validSshKey } from './ssh-keys';
 import { Client, Attribute, Change } from 'ldapts';
 import crypto from 'crypto';
 import { NewUser, ProvisionResult, SystemStatus } from './types';
@@ -299,12 +300,6 @@ export async function createUser(
 
 // ── SSH key helpers ───────────────────────────────────────────────
 
-function validateEd25519Key(key: string): string | null {
-  return key.trimStart().startsWith('ssh-ed25519 ')
-    ? null
-    : 'Only ed25519 keys are accepted (key must start with "ssh-ed25519 ")';
-}
-
 /** Attach the ldapPublicKey aux class — safe to call when already present. */
 async function ensureSshAuxClass(client: Client, dn: string): Promise<void> {
   try {
@@ -441,9 +436,8 @@ export async function removeUserFromGroup(username: string, groupName: string): 
 }
 
 export async function addSshKey(username: string, publicKey: string): Promise<ProvisionResult> {
+  if (!validSshKey(publicKey)) return { status: 'failed', message: sshKeyError };
   if (testOverrides?.addSshKey) return testOverrides.addSshKey(username, publicKey);
-  const keyError = validateEd25519Key(publicKey);
-  if (keyError) return { status: 'failed', message: keyError };
   try {
     return await withClient(async (client) => {
       const dn = await getUserDN(client, username);
@@ -460,11 +454,8 @@ export async function addSshKey(username: string, publicKey: string): Promise<Pr
 }
 
 export async function setSshKeys(username: string, publicKeys: string[]): Promise<ProvisionResult> {
+  if (!publicKeys.every(validSshKey)) return { status: 'failed', message: sshKeyError };
   if (testOverrides?.setSshKeys) return testOverrides.setSshKeys(username, publicKeys);
-  for (const key of publicKeys) {
-    const keyError = validateEd25519Key(key);
-    if (keyError) return { status: 'failed', message: `Invalid key "${key.slice(0, 30)}...": ${keyError}` };
-  }
   try {
     return await withClient(async (client) => {
       const dn = await getUserDN(client, username);

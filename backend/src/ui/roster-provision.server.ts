@@ -1,3 +1,4 @@
+import { parseSshKeys } from './ssh-keys.server';
 import { data } from 'react-router';
 import { db, ensureUserOrgMembership } from '../services/db';
 import * as ldap from '../services/ldap';
@@ -22,7 +23,7 @@ function fieldsFromForm(fields: Record<string, string | string[]>, projectMode: 
   const role = projectMode ? 'student' : String(fields.role ?? '').trim();
   const expiryDate = projectMode ? ninetyDaysFromNow() : String(fields.expiryDate ?? '').trim();
   if (!role || !expiryDate) throw data('Role and expiry date are required.', { status: 400 });
-  return { user: { username: ldap.generateUsername(firstName, lastName, email), firstName, lastName, email, role, expiryDate, ldapGroups, sshPublicKeys: String(fields.sshKeys ?? '').split('\n').map((key) => key.trim()).filter(Boolean), githubTeams: [], serverGroups: [] }, secondaryEmail: String(fields.secondaryEmail ?? '').trim().toLowerCase() || null, phone: String(fields.phone ?? '').trim() || null, githubUsername: String(fields.githubUsername ?? '').trim() || null, slackUsername: String(fields.slackUsername ?? '').trim() || null };
+  return { user: { username: ldap.generateUsername(firstName, lastName, email), firstName, lastName, email, role, expiryDate, ldapGroups, sshPublicKeys: parseSshKeys(String(fields.sshKeys ?? '')), githubTeams: [], serverGroups: [] }, secondaryEmail: String(fields.secondaryEmail ?? '').trim().toLowerCase() || null, phone: String(fields.phone ?? '').trim() || null, githubUsername: String(fields.githubUsername ?? '').trim() || null, slackUsername: String(fields.slackUsername ?? '').trim() || null };
 }
 
 function ninetyDaysFromNow(): string { const date = new Date(); date.setDate(date.getDate() + 90); return date.toISOString().slice(0, 10); }
