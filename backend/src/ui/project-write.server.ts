@@ -1,3 +1,4 @@
+import { parseSshKeys } from './ssh-keys.server';
 import { data } from 'react-router';
 import { db } from '../services/db';
 import { ensureUserOrgMembership } from '../services/db';
@@ -84,7 +85,7 @@ export async function updateProjectMember(
   }
   const nonProjectGroups = edit.member.ldapGroups.filter((group) => !edit.project.groups.includes(group));
   const mergedGroups = [...new Set([...nonProjectGroups, ...selectedGroups])];
-  const sshPublicKeys = fields.sshKeys.split('\n').map((key) => key.trim()).filter(Boolean);
+  const sshPublicKeys = parseSshKeys(fields.sshKeys);
   const [groupResult, sshResult, expiryResult] = await Promise.all([
     ldap.updateUserGroups(username, mergedGroups),
     ldap.setSshKeys(username, sshPublicKeys),

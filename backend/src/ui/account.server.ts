@@ -1,3 +1,4 @@
+import { parseSshKeys } from './ssh-keys.server';
 import { getPersonStatuses, type PersonStatus } from './person-status.server';
 import { db } from '../services/db';
 import * as ldap from '../services/ldap';
@@ -53,7 +54,7 @@ export async function updateAccountProfile(
   context: RosterUiContext,
   fields: { secondaryEmail: string; phone: string; sshKeys: string },
 ): Promise<void> {
-  const sshPublicKeys = fields.sshKeys.split('\n').map((key) => key.trim()).filter(Boolean);
+  const sshPublicKeys = context.user.isLocalAdmin ? [] : parseSshKeys(fields.sshKeys);
   if (!context.user.isLocalAdmin) {
     const result = await ldap.setSshKeys(context.user.username, sshPublicKeys);
     if (result.status === 'failed') throw data(result.message, { status: 400 });

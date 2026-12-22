@@ -1,3 +1,4 @@
+import { edKey, hybridKey } from './ssh-fixtures';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import type { AddressInfo } from 'node:net';
@@ -1030,11 +1031,11 @@ test('the React account workspace updates the signed-in directory user and write
   try {
     const response = await request('/orgs/alpha/v2/account', 'alpha-member', {
       method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: 'secondaryEmail=member.personal%40example.test&phone=%2B1+555+0199&sshKeys=ssh-ed25519+AAAAfirst%0Assh-ed25519+AAAAsecond',
+      body: new URLSearchParams({ secondaryEmail: 'member.personal@example.test', phone: '+1 555 0199', sshKeys: [edKey, hybridKey].join('\n') }),
     });
     assert.equal(response.status, 302);
     assert.equal(response.headers.get('location'), '/orgs/alpha/v2/account?saved=1');
-    assert.deepEqual(received, { username: 'alpha-member', keys: ['ssh-ed25519 AAAAfirst', 'ssh-ed25519 AAAAsecond'] });
+    assert.deepEqual(received, { username: 'alpha-member', keys: [edKey, hybridKey] });
     const { rows: [user] } = await db.query<{ secondary_email: string; phone: string }>(
       "SELECT secondary_email, phone FROM users WHERE username = 'alpha-member'",
     );

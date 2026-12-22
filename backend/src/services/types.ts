@@ -20,7 +20,7 @@ export interface NewUser {
   role: string;
   expiryDate: string;       // ISO date string: YYYY-MM-DD
   ldapGroups: string[];     // LDAP group CNs
-  sshPublicKeys: string[];  // ed25519 public keys (OpenSSH-LPK)
+  sshPublicKeys: string[];  // Ed25519 or ML-DSA-44 + Ed25519 public keys (OpenSSH-LPK)
   githubTeams: string[];    // GitHub team slugs
   serverGroups: string[];   // Server groups
 }
